@@ -1,0 +1,42 @@
+{
+  "name": "html-visual-editor",
+  "version": "1.3.0-beta.19",
+  "private": true,
+  "description": "Visually edit static HTML pages in your browser, preview desktop and mobile layouts, and save changes back to your local project.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test:diagrams": "node --test tests/diagram-service.test.mjs tests/diagram-manual-editor.test.mjs tests/diagram-structured.test.mjs tests/diagram-structured-edit.test.mjs tests/diagram-progressive-service.test.mjs && node tests/diagrams-browser.mjs && node tests/diagram-progress-cards-browser.mjs && node tests/diagram-stream-browser.mjs",
+    "start": "node dev-server.mjs --port 4174",
+    "share:source": "node share-source.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:runtime": "node --test tests/ai-runtime.test.mjs tests/ai-runtime-service.test.mjs tests/ai-connection-ui.test.mjs",
+    "test:mobile": "node --test tests/ai-mobile-context.test.mjs && node tests/mobile-preview-browser.mjs && node tests/ai-mobile-context-browser.mjs",
+    "test:logic-notes": "node --test tests/logic-note-ai.test.mjs tests/logic-note-document.test.mjs && node tests/logic-note-ai-browser.mjs",
+    "test:storage": "node tests/storage-quota-browser.mjs",
+    "test:new-project": "node --test tests/project-create.test.mjs && node tests/project-create-browser.mjs",
+    "test:requirements-planner": "node --test tests/requirements-planner.test.mjs tests/requirements-planner-files.test.mjs tests/requirements-planner-flowchart.test.mjs tests/requirements-image-input.test.mjs && node tests/requirements-planner-question-answers-browser.mjs && node tests/requirements-planner-tabs-browser.mjs && node tests/requirements-flowchart-background-browser.mjs && node tests/requirements-planner-confirm-browser.mjs && node tests/requirements-planner-images-browser.mjs && node tests/requirements-planner-supplement-entry-browser.mjs && node tests/requirements-planner-logs-browser.mjs && node tests/requirements-planner-generation-logs-browser.mjs",
+    "test:requirements": "node --test tests/requirements-iterations.test.mjs tests/requirements-store.test.mjs tests/requirements-service.test.mjs && node tests/requirements-browser.mjs && node tests/requirements-conflict-busy-browser.mjs && node tests/requirements-close-browser.mjs",
+    "test:browser": "node tests/mobile-preview-browser.mjs && node tests/interaction-recovery-browser.mjs && node tests/interaction-boundaries-browser.mjs && node tests/drilldown-edits-browser.mjs && node tests/delete-module-browser.mjs && node tests/manual-box-edit-browser.mjs && node tests/source-save-browser.mjs && node tests/runtime-save-browser.mjs && node tests/dynamic-style-browser.mjs && node tests/saveability-browser.mjs && node tests/nearby-selection-browser.mjs && node tests/text-deselection-browser.mjs && node tests/ai-fallback-browser.mjs && node tests/template-text-browser.mjs && node tests/ai-chat-browser.mjs && node tests/ai-task-queue-browser.mjs && node tests/ai-table-verification-browser.mjs && node tests/ai-deletion-verification-browser.mjs && node tests/ai-repair-browser.mjs && node tests/lan-share-browser.mjs && node tests/lan-share-viewport-browser.mjs && node tests/lan-share-logic-browser.mjs && node tests/lan-share-business-browser.mjs && node tests/swap-browser.mjs",
+    "test:prd": "node --test tests/prd-annotations.test.mjs tests/prd-marker-layout.test.mjs tests/prd-review.test.mjs tests/prd-snapshot.test.mjs && node tests/prd-review-browser.mjs && node tests/prd-numbering-browser.mjs && node tests/prd-snapshot-browser.mjs && node tests/prd-drilldown-browser.mjs && node tests/prd-view-visibility-browser.mjs && node tests/prd-annotations-browser.mjs && node tests/prd-groups-browser.mjs && node tests/prd-blocks-browser.mjs && node tests/prd-regions-browser.mjs && node tests/prd-tabs-browser.mjs",
+    "test:business-diagrams": "node --test tests/business-diagram-library.test.mjs && node tests/business-diagram-library-browser.mjs",
+    "test:requirements-flowcharts": "node --test tests/requirements-planner-flowchart.test.mjs tests/requirements-flowchart-*.test.mjs && node tests/requirements-flowchart-stream-browser.mjs && node tests/requirements-flowchart-background-browser.mjs && node tests/requirements-planner-tabs-browser.mjs && node tests/diagram-external-viewer-browser.mjs"
+  },
+  "dependencies": {
+    "elkjs": "0.12.0",
+    "officeparser": "8.2.0",
+    "playwright": "1.61.1",
+    "undici": "^5.29.0",
+    "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "fflate": "0.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hanfeng1865/html-visual-editor-open-source.git"
+  }
+}

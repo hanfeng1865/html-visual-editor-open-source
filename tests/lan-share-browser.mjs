@@ -1,0 +1,61 @@
+import {chromium} from 'playwright';
+import {createDevServer} from '../dev-server.mjs';
+import {mkdtemp,cp,writeFile,readFile,mkdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+
+const temp=await mkdtemp(join(tmpdir(),'lan-share-ui-')),project=join(temp,'project'),editorDir=join(temp,'editor');
+await mkdir(project);await mkdir(join(project,'assets'));
+await cp(new URL('../',import.meta.url),editorDir,{recursive:true,filter:path=>!['.git','node_modules','.editor-workspaces','editor-config.json'].includes(path.split(/[\\/]/).pop())});
+const original='<html><head><link rel="stylesheet" href="/assets/style.css"><script src="/assets/app.js" defer></script></head><body><h1 id="title">Original</h1><img src="/assets/icon.svg"><button id="counter">Count</button><p id="number">0</p></body></html>';
+await writeFile(join(project,'index.html'),original);
+await writeFile(join(project,'assets/style.css'),'h1{color:rgb(12,34,56)}');
+await writeFile(join(project,'assets/app.js'),'document.getElementById("counter").onclick=()=>document.getElementById("number").textContent="1";');
+await writeFile(join(project,'assets/icon.svg'),'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="blue"/></svg>');
+const server=createDevServer({rootDir:temp,editorDir});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}`;
+const projectConfig=await(await fetch(base+'/api/projects/open',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:project})})).json();
+const legacyShare=await(await fetch(`${base}/api/lan-share?project=${projectConfig.id}&entry=index.html`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create'})})).json();
+const legacyUrl=new URL(legacyShare.urls[0]);legacyUrl.hostname='127.0.0.1';
+assert.match(await(await fetch(legacyUrl)).text(),/share-page-frame/,'older editor tabs that omit viewport width must receive the fixed-width preview');
+const browser=await chromium.launch({headless:true});
+try {
+  const page=await browser.newPage({viewport:{width:1500,height:1000}}),frame=page.frameLocator('#prototype-frame');
+  await page.goto(`${base}/editor/editor.html?project=${projectConfig.id}&entry=index.html`);await frame.locator('body[data-ve-editor-ready=true]').waitFor();
+  await page.locator('[data-mode=edit]').click();await frame.locator('#title').click({modifiers:['Alt']});await page.locator('#prop-text').fill('Shared edit');await page.locator('#prop-text').dispatchEvent('change');
+  async function share(){
+    await page.locator('#export-menu-button').scrollIntoViewIfNeeded();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.locator('#export-menu-button').click();await page.locator('#share-lan-button').click();await page.waitForFunction(()=>!document.getElementById('share-copy').disabled);return page.locator('#share-link').inputValue();
+  }
+  const link=await share();
+  await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:base});await page.locator('#share-copy').click();
+  await page.waitForFunction(()=>document.getElementById('share-status').textContent.includes('链接已复制'));assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),link);
+  assert.equal(await page.locator('#share-copy').textContent(),'✓ 复制成功');assert.equal(await page.locator('#share-copy').getAttribute('data-copied'),'true');
+  assert.equal(await page.locator('#share-status').getAttribute('data-state'),'success');
+  assert.match(await readFile(join(project,'index.html'),'utf8'),/Shared edit/,'sharing saves current edits first');
+  const shared=await browser.newPage();let sharedContent;const localLink=new URL(link);localLink.hostname='127.0.0.1';
+  await shared.goto(localLink.href);sharedContent=shared.frame({name:'share-page'});assert.equal(await sharedContent.evaluate(()=>innerWidth),1440,'sharing preserves editor canvas width');assert.equal(await sharedContent.locator('#title').textContent(),'Shared edit');assert.equal(await sharedContent.locator('#title').evaluate(el=>getComputedStyle(el).color),'rgb(12, 34, 56)');
+  assert.equal(await sharedContent.locator('img').evaluate(el=>el.complete && el.naturalWidth>0),true);await sharedContent.locator('#counter').click();assert.equal(await sharedContent.locator('#number').textContent(),'1');
+  assert.equal((await fetch(new URL('/api/projects',localLink))).status,404,'viewers cannot reach editor APIs');
+  await page.locator('#share-close').click();
+  await page.locator('[data-mode="edit"]').click();
+  await frame.locator('#title').click({modifiers:['Alt']});await page.locator('#prop-text').fill('Saved again');await page.locator('#prop-text').dispatchEvent('change');
+  await page.locator('#save-button').click();
+  await sharedContent.waitForFunction(()=>document.getElementById('title').textContent==='Saved again');
+  assert.match(await readFile(join(project,'index.html'),'utf8'),/Saved again/,'ordinary editor saves sync without sharing again');
+  await writeFile(join(project,'index.html'),original.replace('Original','New source'));
+  await sharedContent.waitForFunction(()=>document.getElementById('title').textContent==='New source');
+  await writeFile(join(project,'assets/style.css'),'h1{color:rgb(65,43,21)}');
+  await sharedContent.waitForFunction(()=>getComputedStyle(document.getElementById('title')).color==='rgb(65, 43, 21)');
+  await writeFile(join(project,'assets/icon.svg'),'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>');
+  await sharedContent.waitForFunction(()=>document.querySelector('img').naturalWidth===40);
+  await writeFile(join(project,'assets/app.js'),'document.getElementById("counter").onclick=()=>document.getElementById("number").textContent="2";');
+  await sharedContent.waitForFunction(()=>document.getElementById('counter').onclick.toString().includes('"2"'));
+  await sharedContent.locator('#counter').click();assert.equal(await sharedContent.locator('#number').textContent(),'2');
+  await page.reload();await frame.locator('body[data-ve-editor-ready=true]').waitFor();
+  assert.equal(await share(),link,'re-sharing updates the same link');await shared.goto(localLink.href);sharedContent=shared.frame({name:'share-page'});assert.equal(await sharedContent.locator('#title').textContent(),'New source');
+  await page.locator('#share-stop').click();await page.waitForFunction(()=>document.getElementById('share-status').textContent.includes('已停止分享'));assert.equal((await fetch(localLink)).status,404);
+  console.log('PASS: export share entry, save-before-sharing, local CSS/JS/images, read-only listener, automatic HTML/CSS/JS updates, stable-link updates and stop sharing');
+}finally{await browser.close();await new Promise(r=>server.close(r));await rm(temp,{recursive:true,force:true});}

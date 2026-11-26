@@ -1,0 +1,31 @@
+# Local settings, project paths, drafts, and history
+editor-config.json
+.editor-workspaces/
+.visual-editor/
+.visual-editor-backups/
+.source-history/
+visual-edits.json
+change-annotations.json
+
+# System files, dependencies, and temporary files
+.DS_Store
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+html-editor-source.zip
+
+# Generated previews, screenshots, and test output
+/output/
+/dist/
+/.superpowers/
+
+# Local credentials and deployment state
+/.license-deployment/
+.wrangler/
+.dev.vars
+.dev.vars.*

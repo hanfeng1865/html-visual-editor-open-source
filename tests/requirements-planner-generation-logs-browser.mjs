@@ -1,0 +1,51 @@
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {mkdtemp,mkdir,cp,writeFile,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import assert from 'node:assert/strict';
+import {createDevServer} from '../dev-server.mjs';
+const temp=await mkdtemp(join(tmpdir(),'planner-generation-logs-')),editor=join(temp,'editor'),root=join(temp,'project');
+await mkdir(root);await cp(new URL('../',import.meta.url),editor,{recursive:true,filter:path=>!['.git','node_modules','.editor-workspaces','editor-config.json','output','.visual-editor','dist'].includes(path.split(/[\\/]/).pop())});
+await writeFile(join(root,'index.html'),'<!doctype html><html><head><title>原型</title></head><body><h1 id="title">旧标题</h1></body></html>');
+const model=createServer(async(req,res)=>{
+ if(req.method==='GET'){res.setHeader('content-type','application/json');res.end(JSON.stringify({data:[{id:'test'}]}));return;}
+ let body='';for await(const chunk of req)body+=chunk;
+ const parsed=JSON.parse(body),content=parsed.messages[1].content,task=JSON.parse(typeof content==='string'?content:content[0].text);
+ const output=task.request?{edits:[{path:'index.html',before:'旧标题',after:'订单查询'}],explanation:'已生成订单查询入口'}:{summary:'订单查询',risks:[],questions:[],ends:[{name:'后台管理端',rows:[{module:'订单',feature:'订单查询',description:'显示订单查询标题',supplement:false}]}]};
+ res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]}));
+});
+await new Promise(r=>model.listen(0,'127.0.0.1',r));
+const server=createDevServer({rootDir:root,editorDir:editor});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}`;
+const api=async(path,body)=>{const response=await fetch(base+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});const data=await response.json();assert.ok(response.ok,JSON.stringify(data));return data;};
+const browser=await chromium.launch({headless:true});
+try{
+ const project=await api('/api/projects/open',{path:root});
+ await api('/api/ai/settings',{endpoint:`http://127.0.0.1:${model.address().port}/v1`,model:'test',apiKey:'test-key'});
+ const url='/api/requirements?project='+project.id;
+ let state=await api(url,{action:'create',version:0,name:'日志验证',scene:'new',scope:'all'});const id=state.iterations[0].id;
+ await api(url,{action:'start',version:state.version,id});
+ const plannerURL='/api/requirements-planner?project='+project.id+'&iteration='+id;
+ state=await api(plannerURL,{action:'save',version:0,description:'展示订单查询标题',images:[]});
+ state=await api(plannerURL,{action:'analyze',version:state.version});await api(plannerURL,{action:'confirm',version:state.version});
+ const page=await browser.newPage({viewport:{width:1440,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/editor/editor.html?project='+project.id+'&entry=index.html');await page.frameLocator('#prototype-frame').locator('body[data-ve-editor-ready=true]').waitFor();
+ const openPlanner=async()=>{await page.click('#requirements-button');await page.locator('[data-workflow="planner"]').waitFor();await page.click('[data-workflow="planner"]');await page.locator('[data-rp="select-end"]').waitFor();};
+ await openPlanner();
+ await page.route('**/api/ai/generate?*',route=>route.fulfill({status:503,json:{error:'模型连接超时，请稍后重试'}}),{times:1});
+ await page.click('[data-rp="select-end"]');await page.click('[data-rp="prototype"]');
+ await page.waitForFunction(()=>document.querySelector('#ai-run-state').dataset.state==='error');
+ await page.click('#ai-close');await openPlanner();
+ await page.click('[data-planner-tab="reminders"]');
+ const logs=page.locator('.rp-logs');assert.match(await logs.innerText(),/订单查询.*模型连接超时/s);assert.equal(await page.locator('.rp-status-failed').count(),1);
+ await page.click('[data-planner-tab="features"]');
+ const saved=await api(plannerURL);assert.match(Object.values(saved.generationRuns)[0].error,/模型连接超时/);
+ await page.click('[data-rp="select-end"]');await page.click('[data-rp="prototype"]');
+ await page.waitForFunction(()=>document.querySelector('#ai-run-state').dataset.state==='success');
+ await page.click('#ai-close');await openPlanner();
+ await page.click('[data-planner-tab="reminders"]');
+ const text=await logs.innerText();assert.match(text,/正在检查页面效果/);assert.match(text,/正在备份并保存/);assert.match(text,/已生成并保存/);assert.match(text,/模型连接超时/);
+ assert.equal(await page.locator('.rp-status-done').count(),1);assert.deepEqual(errors,[]);
+ console.log('PASS: actual editor forwards generation stages, persists failure reasons, and retains failed attempts after a successful retry.');
+}finally{await browser.close();server.closeAllConnections();model.closeAllConnections();await Promise.all([new Promise(r=>server.close(r)),new Promise(r=>model.close(r))]);await rm(temp,{recursive:true,force:true});}
