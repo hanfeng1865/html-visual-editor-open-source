@@ -1,52 +1,134 @@
 # HTML Visual Editor
 
-Edit static HTML pages in your browser and save changes back to your local project. HTML Visual Editor is designed for product prototypes, demos, and existing static sites.
+Edit a local HTML project in your browser and save changes back to its source files. Rework a dashboard without hunting through markup, turn a feature brief into an interactive prototype, or hand off a prototype with its business rules and diagrams.
 
-## What you can do
+The editor runs on your computer. Visual editing, local saves, and version history work without an account or an AI connection. Connect your own model or local coding tool to use the AI workflows.
 
-- Click an element to edit text, colors, spacing, and other styles. Add, duplicate, move, and align components on the canvas.
-- Switch between desktop and phone views while working on the same page.
-- Save edits to your project, inspect previous versions, and restore an earlier version when needed.
-- Share a read-only preview on your local network or export your project and its local assets as a ZIP.
-- Optionally connect AI to discuss a prototype, edit pages, generate flowcharts, or develop requirements for an iteration.
+[Quick start](#quick-start) · [Visual editing](#visual-editing) · [AI chat](#ai-chat-and-page-edits) · [Requirements and prototypes](#requirements-and-prototypes) · [Annotations and diagrams](#annotations-and-business-diagrams) · [Sharing and export](#sharing-and-export)
 
-## Run locally
+## Quick start
 
-Install [Node.js 22.13 or newer](https://nodejs.org/), then download or clone this repository. From its root folder, run:
+Install [Node.js 22.13 or newer](https://nodejs.org/), then run:
 
 ```bash
+git clone https://github.com/hanfeng1865/html-visual-editor-open-source.git
+cd html-visual-editor-open-source
 npm ci
 npx playwright install chromium --only-shell
 npm start
 ```
 
-Open [the editor](http://127.0.0.1:4174/editor/editor.html) in your browser. Keep the terminal running while you edit. Press **Ctrl+C** to stop it. The server listens on your computer by default. Only open projects you trust, since their scripts run in the preview.
+Open [the editor](http://127.0.0.1:4174/editor/editor.html). Keep the terminal running while you work. Press **Ctrl+C** to stop it.
 
-On Linux, use `npx playwright install --with-deps chromium --only-shell` to install the browser and its system dependencies. If port 4174 is busy, choose an available port, for example `node dev-server.mjs --port 44174`, and open the address printed in the terminal.
+The editor interface is in Simplified Chinese. This guide includes the Chinese button labels at key steps, and the bundled example page is in English.
 
-## Make your first edit
+1. In **Open Project Folder** (`打开项目文件夹`), select [`examples/demo`](examples/demo). Copy the folder first if you want to keep the original example intact. On Windows and Linux, paste the folder's full path.
+2. Switch to **Edit** (`编辑`). Double-click the headline to rewrite it, or select a card to change its color, spacing, or position.
+3. Click **Save to Project** (`保存到项目`) or press **⌘/Ctrl+S**. Switch to **Preview** (`预览`) to try the page as a visitor.
 
-The current editor interface is in Simplified Chinese. The labels below match the buttons you’ll see.
+On Linux, use `npx playwright install --with-deps chromium --only-shell` to install Chromium and its system libraries. If port 4174 is busy, choose an available port, such as `node dev-server.mjs --port 44174`, and open the address printed in the terminal.
 
-1. In **Open Project Folder** (`打开项目文件夹`), select `examples/demo`. To keep the bundled example intact, copy it to another folder first. On Windows and Linux, paste the folder’s full path into the dialog.
-2. Switch to **Edit** (`编辑`). Double-click some text to change it, or select an element to adjust its appearance.
-3. Click **Save to Project** (`保存到项目`) to write the changes to your project files. Use **Preview** (`预览`) to try the page’s interactions.
+## Visual editing
 
-To work on your own project, open the folder containing its HTML, CSS, JavaScript, and assets. Use the **Page** (`页面`) menu to switch between HTML files. For projects that use a build step, open the generated static files. The editor saves changes to those generated files.
+Open an existing project folder and switch between its HTML files from the **Page** (`页面`) menu. To start from scratch, select an empty folder and choose **Build New Project** (`构建新项目`). The starter creates HTML, CSS, JavaScript, and project guidelines. Add components by hand or describe the first page in AI Chat.
 
-Sharing and exporting save pending edits to the project first. Local network links are restored when the editor restarts and stay active until you stop sharing.
+| Task | What you can do |
+| --- | --- |
+| Find and select elements | Select directly on the canvas, search the layer tree by text or ID, or use **Alt-click** to cycle through overlapping elements. Add to a selection with **Shift**, or sweep across several components to select them together. |
+| Edit text and appearance | Type directly on the page or use the properties panel. Adjust type, color, alignment, backgrounds, padding, dimensions, corner radius, and opacity. Copy formatting and apply it to one or more elements. |
+| Arrange a layout | Drag and resize with alignment guides and snapping. Move a group, nudge with the arrow keys, change sibling order, swap items in the same container, or move between compatible containers. Detected form and dialog boundaries help keep controls in their own interaction area. |
+| Add and manage components | Insert headings, text, buttons, inputs, select menus, cards, containers, dividers, shapes, local images, and bar, line, or doughnut charts. Duplicate, hide, lock, restore, or delete elements. |
+| Edit tables | Add or delete rows and columns from a selected cell or table. Reorder supported columns with their data, and save supported column deletions for tables generated by page scripts. |
+| Preview desktop and phone layouts | Switch viewport presets, zoom, or fit the canvas to the window. Desktop and phone keep separate zoom settings during the session. In Preview, interact with the page's tabs, dialogs, drawers, and forms. |
 
-## Connect AI (optional)
+Browser drafts are saved automatically and support undo and redo. **Save to Project** writes edits to the original working files and creates a backup. If you also work in a code editor, **Reload Source** (`刷新代码`) reads your latest files. A save can merge changes to separate parts of a file and asks you to resolve overlapping edits.
 
-Open **AI Chat** (`AI 对话`), then **AI Connection** (`AI 连接`). Enter the endpoint, model, and API key for a compatible Chat Completions provider, or install a supported local coding tool and select it in the editor.
+### Source history and dynamic pages
 
-The configured provider or tool can receive relevant project files, attachments, or screenshots. AI edits are saved to the project after verification. Visual editing and local saves work without an AI connection.
+- **Review or restore versions.** Open the first recorded source version, compare a selected backup with the current page and draft, or restore a version after reviewing the affected files. Restoring shared CSS or JavaScript can affect other pages that use it.
+- **See how an edit will be saved.** Static elements can be written directly to HTML. Some script-generated elements use saved adjustments anchored to a stable ID. When the editor can match fixed text or styles to a unique template, it can write the change into the inline script or local JavaScript file that generates the element.
+- **Finish changes that need a source edit.** When a visual change cannot be written safely, the editor saves the supported changes and keeps the rest in **AI To-do** (`AI 待办`). Review the pending changes and run them when you are ready.
+- **Keep existing interactions in mind.** Duplicated components may need their own JavaScript event bindings. Visual deletion can leave markup in the source to preserve existing scripts. Remove sensitive content from the source before distributing the project.
 
-## Run the tests
+## AI chat and page edits
+
+Open **AI Chat** (`AI 对话`) to work alongside the canvas.
+
+- **Discuss a design or business rule.** Discussion mode (`讨论`) reads the saved page and supports follow-up questions. Turn an agreed direction into an editable change request, then submit it in Modify mode (`修改`) when you want it applied.
+- **Change a page in plain language.** Ask for copy, style, layout, or interaction changes. Reference an element, draw a selection on the canvas, capture a screenshot, or upload or paste reference images.
+- **Sketch a request.** Draw with a pen, shapes, arrows, and text, or lay out a rough screen with tables, buttons, inputs, and drop-downs. Attach the sketch directly to the conversation.
+- **Queue and steer work.** Add requests while a change is running, reorder upcoming work, or revise the active request before it reaches the save step. Each queued task keeps the selection or screenshot and viewport context from when you sent it.
+- **Inspect what changed.** The editor checks the candidate against the saved baseline for new script or resource errors and checks supported page effects. Verified changes are backed up and written automatically, and the canvas refreshes. Review the source diff and use Preview to test the full user journey.
+
+For large standalone pages, the editor can summarize embedded images, fonts, and media in AI context and source diffs while retaining the full assets in the project.
+
+### Connect a model
+
+In **AI Chat → AI Connection** (`AI 对话 → AI 连接`), choose one of the following:
+
+| Connection | Setup |
+| --- | --- |
+| **Model API** | Supply a Chat Completions-compatible endpoint, model, and API key. Load models from the provider when available, or enter a model manually. The key can also come from an environment variable. |
+| **Local coding tool** | Install and sign in to a supported tool. The editor can detect Codex, Claude Code, WorkBuddy, and DeepSeek Harness. Use the tool's default model, choose an available model, or enter one manually where supported. A custom command adapter is available for compatible tools. |
+
+Use **Test Connection** before sending work. Image tasks require image support from the selected connection. Audio transcription uses the separately configured model API. **More → Token Usage** (`更多 → Token 消耗统计`) shows reported usage by model and date across local projects.
+
+## Requirements and prototypes
+
+Open **Iteration Management** (`迭代管理`) to keep a brief, feature list, prototype progress, open questions, and a product requirements document (PRD) together.
+
+1. **Define an iteration.** Give it a name, capture the goal and scope, and associate reference versions or prototype pages. Search and filter iterations by status.
+2. **Turn a brief into a feature list.** Add screenshots or supporting documents such as PDF, Word, Excel, PowerPoint, and text files. Ask for a feasibility review, risks, and unresolved questions, then edit the resulting feature tables by audience or role. Export a table as CSV.
+3. **Generate selected features.** Confirm the list and pick the features to prototype. Unresolved risks can block the features they affect while independent work continues. Related steps are generated together, with progress for generation, checking, and saving. Open finished pages as batches become available and retry incomplete work while keeping completed results. Generation uses the target device to guide screen layout, navigation, and form interactions.
+4. **Develop the PRD.** Start from the iteration scope, feature list, saved prototype, annotations, and answers. Discuss the draft, add reference material or a transcript, and answer questions one at a time. Review conflicting rules and resolve them explicitly. AI changes appear as proposals for review before replacing any document text.
+5. **Prepare the handoff.** Edit Markdown, compare proposed changes, and undo an accepted revision if needed. Copy sections or the full document as rich text for tools such as Feishu. Run a handoff check and include unresolved questions and conflicts in a delivery copy. Completing an iteration creates a read-only record with downloadable copies of the feature list, PRD, and prototype source.
+
+The PRD can cover the current feature list or the full prototype. It brings together the purpose, scope, audience, timing, and location of the changes with feature-level rules and acceptance criteria. Each iteration keeps its own review history while the project files continue to evolve.
+
+## Annotations and business diagrams
+
+### Explain rules directly on the prototype
+
+- **Mark any area.** Draw a numbered box on the canvas and write a logic note beside the live page. Organize notes with tabs, text, lists, and tables. Use AI to draft a note from the marked screenshot and saved source, or polish your own wording.
+- **Generate PRD annotations in groups.** Let the editor identify functional areas such as filters, cards, tables, tabs, and dialogs. Review and adjust the groups before generating numbered explanations. The review panel keeps details about individual controls accessible without covering the page with markers.
+- **Review and sync.** Edit AI suggestions, keep manual explanations during reorganization, and sync reviewed annotations into the relevant section of an active iteration's PRD. Show or hide markers as you work.
+
+### Turn a business workflow into a diagram
+
+| Use case | Output |
+| --- | --- |
+| Explain one rule or workflow next to a screen | Link a diagram to a logic note and open it beside the running prototype. |
+| Show a flow inside a prototype | Insert a generated diagram as a component and save it with the page. |
+| Document a process across several screens | Select pages or business entry points and save the result to the project's diagram library. |
+| Share a standalone explanation | Save or download an independent HTML logic page. |
+| Clarify a feature in an iteration | Generate a requirements flowchart, preview completed diagrams as they arrive, and copy an individual diagram as an image. |
+
+Generate flowcharts, swimlane diagrams, architecture diagrams, and sequence diagrams. Preview, zoom, or review the result alongside the page. For supported flowcharts, the manual editor lets you add or move nodes, edit text and branch labels, change fills and borders, adjust connector paths, and undo or redo without a model call. When a short explanation or rule table is sufficient, the workflow can keep that output as text.
+
+Use **More → Skill Management** (`更多 → Skill 管理`) to customize the instructions behind feature planning, requirement documents, PRD annotations, and diagrams. Edit the Markdown rules, review past versions, or restore the defaults.
+
+## Sharing and export
+
+- **Share a live read-only preview on your local network.** Choose **Export → LAN Share** (`导出 → 局域网分享`) and send the link to someone on the same network. They can interact with the prototype and read saved notes, PRD markers, and diagrams. Saves update the shared view. The link resumes when the editor restarts and stays active until you stop sharing.
+- **Export a source ZIP.** Use **Save and Export Source ZIP** (`保存并导出开发源码 ZIP`) to package the project's saved HTML, CSS, JavaScript, and local assets. Save each page you want to include. Unresolved save conflicts or pending AI changes can block export.
+- **Deliver the right artifact.** Use CSV for a feature table, rich text for a PRD, an image for a requirements flowchart, or standalone HTML for an independent logic page. Use the source ZIP when the recipient needs the actual prototype files.
+
+Sharing or exporting saves the current page first. For projects that load assets or make requests through a local HTTP server, serve the extracted ZIP over HTTP. Remote dependencies and backend services still need to be available to the recipient.
+
+## Project compatibility and data
+
+- **Project types.** The editor works with static HTML, CSS, and JavaScript folders. For React, Vue, or other projects with a build step, open the generated static files. The editor writes changes to those files.
+- **Local files.** Project source stays in the folder you choose. Drafts are kept in the browser, and the editor keeps settings, notes, and history locally. Open projects you trust, since the preview runs their scripts.
+- **AI data.** An AI task may send relevant source, screenshots, notes, or uploaded material to the connection you configure. Choose a provider or local tool appropriate for your project.
+
+## Development
 
 ```bash
 npm test
+npm run test:browser
 ```
+
+The [package scripts](package.json) also include focused checks for mobile previews, AI connections, requirements planning, PRD annotations, and diagrams.
 
 ## License
 
